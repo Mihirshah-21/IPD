@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ward Display | Secure Live Feed</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --glass-bg: rgba(15, 23, 42, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #3b82f6;
+            --accent-success: #10b981;
+            --accent-warning: #f59e0b;
+            --accent-danger: #ef4444;
+            --accent-info: #0ea5e9;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at center, #1e293b, var(--bg-color));
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 3rem;
+            background: rgba(11, 15, 25, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--glass-border);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+
+        .header h1 {
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+            font-size: 2.2rem;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .pulse-dot {
+            width: 14px;
+            height: 14px;
+            background-color: var(--accent-success);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent-success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        .status-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: rgba(59, 130, 246, 0.2);
+            color: var(--primary);
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.5s ease;
+        }
+
+        .status-badge.master {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--accent-danger);
+            border-color: rgba(239, 68, 68, 0.4);
+        }
+
+        .board-container {
+            flex-grow: 1;
+            padding: 3rem;
+            overflow-y: auto;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            animation: fadeIn 0.5s ease-out forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px -10px rgba(0,0,0,0.6);
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding-bottom: 1rem;
+        }
+
+        .ward-tag {
+            background: rgba(255,255,255,0.1);
+            padding: 0.3rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            letter-spacing: 0.05em;
+        }
+
+        .time-tag {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-family: monospace;
+        }
+
+        .patient-name {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0 0 0.5rem 0;
+        }
+
+        .doctor-name {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin: 0 0 1.5rem 0;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-box {
+            padding: 1rem;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1.1rem;
+            background: rgba(255,255,255,0.05);
+            border-left: 4px solid var(--text-muted);
+            position: relative;
+        }
+
+        .status-box.pre-op { border-left-color: var(--accent-info); color: var(--accent-info); background: rgba(14, 165, 233, 0.1); }
+        .status-box.started { border-left-color: var(--accent-warning); color: var(--accent-warning); background: rgba(245, 158, 11, 0.1); }
+        .status-box.stable { border-left-color: var(--accent-success); color: var(--accent-success); background: rgba(16, 185, 129, 0.1); }
+        .status-box.closing { border-left-color: var(--primary); color: var(--primary); background: rgba(59, 130, 246, 0.1); }
+        .status-box.complete { border-left-color: #8b5cf6; color: #8b5cf6; background: rgba(139, 92, 246, 0.1); }
+        
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 5rem;
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            background: var(--glass-bg);
+            border-radius: 20px;
+            border: 1px dashed var(--glass-border);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>
+            <span class="pulse-dot"></span>
+            Surgical Live Feed
+        </h1>
+        <div class="status-badge" id="systemStatus">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+            <span id="systemModeText">Listening (Backup Mode)</span>
+        </div>
+    </div>
+
+    <div class="board-container">
+        <div class="grid" id="patientsGrid">
+            <!-- Cards injected via JS -->
+            <div class="empty-state">Waiting for secure data synchonization...</div>
+        </div>
+    </div>
+
+    <script>
+        function getStatusClass(status) {
+            const s = status.toLowerCase();
+            if (s.includes("pre-op")) return "pre-op";
+            if (s.includes("started")) return "started";
+            if (s.includes("stable")) return "stable";
+            if (s.includes("closing")) return "closing";
+            if (s.includes("complete")) return "complete";
+            return "";
+        }
+
+        async function fetchSystemStatus() {
+            try {
+                const res = await fetch('/api/system_status');
+                const data = await res.json();
+                const badge = document.getElementById('systemStatus');
+                const text = document.getElementById('systemModeText');
+                
+                if (data.is_master) {
+                    badge.classList.add('master');
+                    text.textContent = 'MASTER MODE ACTIVE (Failover)';
+                    document.querySelector('.pulse-dot').style.backgroundColor = '#ef4444';
+                    document.querySelector('.pulse-dot').style.boxShadow = '0 0 10px #ef4444';
+                } else {
+                    badge.classList.remove('master');
+                    text.textContent = 'Listening (Backup Mode)';
+                    document.querySelector('.pulse-dot').style.backgroundColor = '#10b981';
+                    document.querySelector('.pulse-dot').style.boxShadow = '0 0 10px #10b981';
+                }
+            } catch (err) {
+                console.error("Status fetch error", err);
+            }
+        }
+
+        async function fetchUpdates() {
+            try {
+                const res = await fetch('/api/latest_updates');
+                const patients = await res.json();
+                const grid = document.getElementById('patientsGrid');
+                
+                if (patients.length === 0) {
+                    grid.innerHTML = '<div class="empty-state">No active surgical patients registered in the secure network.</div>';
+                    return;
+                }
+
+                grid.innerHTML = '';
+                patients.forEach((p, index) => {
+                    const statusCls = getStatusClass(p.status);
+                    
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.style.animationDelay = `${index * 0.1}s`;
+                    
+                    card.innerHTML = `
+                        <div class="card-header">
+                            <span class="ward-tag">${p.ward}</span>
+                            <span class="time-tag">${p.timestamp || '--:--:--'}</span>
+                        </div>
+                        <h2 class="patient-name">${p.name}</h2>
+                        <p class="doctor-name">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                            ${p.doctor}
+                        </p>
+                        <div class="status-box ${statusCls}">
+                            ${p.status}
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+
+            } catch (err) {
+                console.error("Error fetching updates:", err);
+            }
+        }
+
+        // Poll every 2.5 seconds
+        setInterval(() => {
+            fetchSystemStatus();
+            fetchUpdates();
+        }, 2500);
+
+        // Initial fetch
+        fetchSystemStatus();
+        fetchUpdates();
+    </script>
+</body>
+</html>
