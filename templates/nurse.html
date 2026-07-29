@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nurse Station | Delegate Update</title>
+    <meta name="description" content="Secure nurse delegation portal for submitting surgical status updates using a doctor-issued PIN.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color:      #0f172a;
+            --glass-bg:      rgba(30, 41, 59, 0.75);
+            --glass-border:  rgba(255, 255, 255, 0.1);
+            --primary:       #06b6d4;     /* teal — distinct from doctor purple */
+            --primary-hover: #0891b2;
+            --text-main:     #f8fafc;
+            --text-muted:    #94a3b8;
+            --accent:        #10b981;
+            --danger:        #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 420px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border-radius: 24px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.6);
+            padding: 2.5rem 2rem;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .icon-ring {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(6, 182, 212, 0.15);
+            border: 1px solid rgba(6, 182, 212, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.75rem;
+            text-align: center;
+            margin-bottom: 0.3rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            margin-bottom: 2rem;
+        }
+
+        .info-banner {
+            background: rgba(6, 182, 212, 0.12);
+            border: 1px solid rgba(6, 182, 212, 0.3);
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+            margin-bottom: 2rem;
+            color: #67e8f9;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .info-banner svg { flex-shrink: 0; margin-top: 2px; }
+
+        .form-group { margin-bottom: 1.4rem; }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 0.5rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: rgba(15, 23, 42, 0.6);
+            color: var(--text-main);
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            transition: border-color 0.25s, box-shadow 0.25s;
+            appearance: none;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.25);
+        }
+
+        /* PIN input — large monospace for easy reading */
+        #pin {
+            font-family: 'Courier New', monospace;
+            font-size: 1.6rem;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .pin-hint {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 0.4rem;
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            padding: 1rem;
+            border: none;
+            border-radius: 12px;
+            background: var(--primary);
+            color: white;
+            font-size: 1.05rem;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+            cursor: pointer;
+            transition: background 0.25s, transform 0.2s, box-shadow 0.25s;
+            margin-top: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        button[type="submit"]:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -5px rgba(6, 182, 212, 0.4);
+        }
+
+        button[type="submit"]:disabled {
+            background: #164e63;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+            opacity: 0.7;
+        }
+
+        .toast {
+            display: none;
+            margin-top: 1.5rem;
+            padding: 1rem 1.2rem;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 500;
+            font-size: 0.9rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .toast.success {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #6ee7b7;
+        }
+
+        .toast.error {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #fca5a5;
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--glass-border);
+            margin: 2rem 0 1.5rem;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 420px;
+            margin-bottom: 1rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        .logout-btn {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            padding: 0.3rem 0.8rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            width: auto;
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div style="display: flex; flex-direction: column; align-items: center; width: 100%;">
+        <div class="header">
+            <span>Nurse: {{ username }}</span>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+
+    <div class="container">
+        <!-- Icon -->
+        <div class="icon-ring">
+            <svg width="28" height="28" fill="none" stroke="#06b6d4" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944
+                         a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591
+                         3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+        </div>
+
+        <h1>Nurse Station</h1>
+        <p class="subtitle">Delegation Update Portal</p>
+
+        <!-- Info banner -->
+        <div class="info-banner">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span>Enter the <strong>6-character PIN</strong> provided by the operating doctor. Updates submitted here are cryptographically signed on their behalf.</span>
+        </div>
+
+        <!-- Form -->
+        <form id="delegateForm">
+
+            <div class="form-group">
+                <label for="pin">Doctor's Delegation PIN</label>
+                <input
+                    type="text"
+                    id="pin"
+                    maxlength="6"
+                    placeholder="A3F7C2"
+                    autocomplete="off"
+                    autocorrect="off"
+                    spellcheck="false"
+                    required
+                >
+                <p class="pin-hint">6-character PIN issued before surgery</p>
+            </div>
+
+            <div class="form-group">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label for="patient">Select Patient</label>
+                    <button type="button"
+                            id="refreshBtn"
+                            onclick="fetchPatients()"
+                            style="background:none;border:none;color:var(--primary);
+                                   font-size:0.8rem;cursor:pointer;padding:0;width:auto;">
+                        ↻ Refresh
+                    </button>
+                </div>
+                <select id="patient" required>
+                    <option value="" disabled selected>Loading patients...</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="status">Surgical Status</label>
+                <select id="status" required>
+                    <option value="" disabled selected>Select Status</option>
+                    <option value="Pre-Op Preparation">Pre-Op Preparation</option>
+                    <option value="Surgery Started">Surgery Started</option>
+                    <option value="In Progress (Stable)">In Progress (Stable)</option>
+                    <option value="Closing">Closing</option>
+                    <option value="Surgery Complete">Surgery Complete</option>
+                    <option value="In Recovery">In Recovery</option>
+                </select>
+            </div>
+
+            <button type="submit" id="submitBtn">
+                <div class="spinner" id="spinner"></div>
+                <svg id="sendIcon" width="18" height="18" fill="none" stroke="currentColor"
+                     stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                </svg>
+                Submit Delegated Update
+            </button>
+        </form>
+
+        <!-- Toast notification -->
+        <div id="toast" class="toast"></div>
+
+        <div class="divider"></div>
+        <p class="footer-note">
+            This update will be signed server-side using the doctor's cryptographic key.<br>
+            The delegation PIN expires automatically after 4 hours.
+        </p>
+    </div>
+
+    <script>
+        async function logout() {
+            await fetch('/api/logout', { method: 'POST' });
+            window.location.href = '/login';
+        }
+
+        // Auto-uppercase and limit PIN to alphanumeric
+        document.getElementById('pin').addEventListener('input', function () {
+            this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+        });
+
+        async function fetchPatients() {
+            const select = document.getElementById('patient');
+            select.innerHTML = '<option value="" disabled selected>Loading...</option>';
+            try {
+                const res = await fetch('/api/patients');
+                const patients = await res.json();
+                select.innerHTML = '<option value="" disabled selected>Select Patient</option>';
+                patients.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.id;
+                    opt.textContent = `${p.ward} — ${p.name}`;
+                    select.appendChild(opt);
+                });
+            } catch {
+                select.innerHTML = '<option value="" disabled selected>Connection Error</option>';
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const t = document.getElementById('toast');
+            t.textContent = message;
+            t.className   = `toast ${type}`;
+            t.style.display = 'block';
+            setTimeout(() => { t.style.display = 'none'; }, 5000);
+        }
+
+        document.getElementById('delegateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const btn     = document.getElementById('submitBtn');
+            const spinner = document.getElementById('spinner');
+            const icon    = document.getElementById('sendIcon');
+
+            btn.disabled      = true;
+            spinner.style.display = 'block';
+            icon.style.display    = 'none';
+
+            const payload = {
+                token:      document.getElementById('pin').value.trim().toUpperCase(),
+                patient_id: document.getElementById('patient').value,
+                status:     document.getElementById('status').value
+            };
+
+            try {
+                const res  = await fetch('/api/delegate_update', {
+                    method:  'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body:    JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    showToast('✓ Update submitted and securely broadcast to ward display.', 'success');
+                    document.getElementById('delegateForm').reset();
+                    await fetchPatients();
+                } else {
+                    showToast(`✗ ${data.message || 'Submission failed.'}`, 'error');
+                }
+            } catch (err) {
+                showToast('✗ Network error — check connection to Reception Node.', 'error');
+            } finally {
+                btn.disabled          = false;
+                spinner.style.display = 'none';
+                icon.style.display    = 'block';
+            }
+        });
+
+        // Load patients on page open
+        fetchPatients();
+    </script>
+
+    </div>
+    </div>
+</body>
+</html>
